@@ -158,6 +158,7 @@ function showSettings(m) {
   err.textContent = m.error || "";
   $("set-hf").hidden = mode !== "hf";
   $("set-fm").hidden = mode !== "fm";
+  $("set-digi").hidden = mode !== "fm";
   $("set-save").disabled = !m.available;
   $("set-reset").disabled = !m.available;
   if (!m.available) setMsg("Saving settings needs --state-dir, or running as a systemd service.", false);

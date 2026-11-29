@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 pub const FILE: &str = "settings";
 const DRIVE: &str = "drive-db";
-pub const KEYS: [&str; 8] = ["call", "hf", "fm", DRIVE, "capture", "playback", "ptt-lead-ms", "ptt-tail-ms"];
+pub const KEYS: [&str; 9] = ["call", "digi", "hf", "fm", DRIVE, "capture", "playback", "ptt-lead-ms", "ptt-tail-ms"];
 const MAX_VALUE: usize = 256;
 
 pub type Pairs = Vec<(String, String)>;
@@ -236,8 +236,8 @@ mod tests {
     #[test]
     fn merge_replaces_removes_and_orders() {
         let base = kv(&[("drive-db", "-10"), ("call", "N0CALL"), ("capture", "a")]);
-        let m = merge(&base, &kv(&[("capture", ""), ("playback", "b"), ("call", "N1CALL")]));
-        assert_eq!(m, kv(&[("call", "N1CALL"), ("drive-db", "-10"), ("playback", "b")]));
+        let m = merge(&base, &kv(&[("capture", ""), ("playback", "b"), ("call", "N1CALL"), ("digi", "N1CALL-7")]));
+        assert_eq!(m, kv(&[("call", "N1CALL"), ("digi", "N1CALL-7"), ("drive-db", "-10"), ("playback", "b")]));
     }
 
     #[test]

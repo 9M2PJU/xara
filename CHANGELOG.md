@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- web UI: allow changing or disabling the FM digipeater callsign (`digi`) in Settings
+
 ## 0.1.3
 
 - macOS / CoreAudio support thanks to NR5P's work in x0rro/xara#19

@@ -117,9 +117,14 @@ fn take(a: &mut Args, k: &str, mut v: impl FnMut() -> Result<String, String>) ->
         "--tx-buffer-ms" => a.tx_buffer_ms = Some(num(k, &v()?)?),
         "--call" => a.call = cli::call(&v()?)?,
         "--digi" => {
-            a.digi = v()?.to_ascii_uppercase();
-            if !xara_arq::cq::valid_call(&a.digi) {
-                return Err(format!("bad digipeater call {}", a.digi));
+            let c = v()?;
+            if c.eq_ignore_ascii_case("off") {
+                a.digi.clear();
+            } else {
+                a.digi = c.to_ascii_uppercase();
+                if !xara_arq::cq::valid_call(&a.digi) {
+                    return Err(format!("bad digipeater call {}", a.digi));
+                }
             }
         }
         "--hf" => {
@@ -396,8 +401,10 @@ fn effective(a: &Args) -> Pairs {
         Some(bw) => ("fm", format!("{bw:?}").to_ascii_lowercase()),
         None => ("hf", a.bw.hz().to_string()),
     };
+    let digi = if a.digi.is_empty() { "off".into() } else { a.digi.clone() };
     [
         ("call", a.call.clone()),
+        ("digi", digi),
         mode,
         ("drive-db", a.drive_db.to_string()),
         ("capture", a.capture.clone()),
@@ -871,6 +878,18 @@ mod tests {
         let a = argv("--call N2CALL --capture c --playback p");
         assert!(with_saved(&a, &kv(&[("call", "N0CALL")]), false).is_err_and(|e| e.contains("N0CALL")));
         assert_eq!(parse(&a).unwrap().unwrap().call, "N2CALL");
+    }
+
+    #[test]
+    fn saved_digi_overrides_and_validates_in_fm_mode() {
+        let fm = argv("--call N2CALL --fm narrow --digi N2CALL-7 --capture c --playback p");
+        let a = with_saved(&fm, &kv(&[("digi", "n2call-5")]), true).unwrap();
+        assert_eq!(a.digi, "N2CALL-5");
+        let off = with_saved(&fm, &kv(&[("digi", "off")]), true).unwrap();
+        assert!(off.digi.is_empty());
+        assert!(with_saved(&fm, &kv(&[("digi", "BAD/CALL")]), true).is_err_and(|e| e.contains("bad digipeater call")));
+        let hf = argv("--call N2CALL --hf 2300 --capture c --playback p");
+        assert!(with_saved(&hf, &kv(&[("digi", "N2CALL-5")]), false).is_err_and(|e| e.contains("--digi needs --fm")));
     }
 
     fn scratch(name: &str) -> PathBuf {

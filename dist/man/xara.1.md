@@ -2,7 +2,7 @@
 title: XARA
 section: 1
 header: User Commands
-date: 2026-10-31
+date: 2026-11-28
 ---
 
 # NAME
@@ -74,9 +74,9 @@ along with KISS for applications such as Pat. See the README for full details.
 
 :   Run as VARA FM instead of HF.
 
-**--digi** *CALL*
+**--digi** *CALL*|off
 
-:   FM only: also digipeat for *CALL*.
+:   FM only: also digipeat for *CALL* (default: off).
 
 **--record** *PATH*
 

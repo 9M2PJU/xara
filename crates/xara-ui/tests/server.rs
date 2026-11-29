@@ -243,7 +243,11 @@ fn foreign_host_names_refused() {
     let mut out = String::new();
     s.read_to_string(&mut out).unwrap();
     assert!(out.starts_with("HTTP/1.1 403 "));
-    assert_eq!(get(addr, "GET / HTTP/1.1\r\nHost: localhost:8080").0, "HTTP/1.1 200 OK");
+    let (st, html) = get(addr, "GET / HTTP/1.1\r\nHost: localhost:8080");
+    assert_eq!(st, "HTTP/1.1 200 OK");
+    assert!(html.contains("name=\"digi\""));
+    let (_, js) = get(addr, "GET /app.js HTTP/1.1\r\nHost: localhost:8080");
+    assert!(js.contains("set-digi"));
     let (_t, named) = start_with(Access { hosts: vec!["shack.lan".into()], ..Access::default() });
     assert_eq!(get(named, "GET / HTTP/1.1\r\nHost: shack.lan:8080").0, "HTTP/1.1 200 OK");
 }
@@ -467,13 +471,17 @@ fn settings_over_the_websocket() {
     assert_eq!((r["ok"].as_bool(), r["text"].as_str()), (Some(false), Some("bad call BAD")));
     s.write_all(&masked(ws::TEXT, b"SETTINGS SAVE\nradio yes")).unwrap();
     assert_eq!(until(&mut s, |m| m["t"] == "settings_result")["ok"].as_bool(), Some(false));
-    s.write_all(&masked(ws::TEXT, b"SETTINGS SAVE\ncall N1CALL\ncapture plughw:CARD=X,DEV=0")).unwrap();
+    s.write_all(&masked(ws::TEXT, b"SETTINGS SAVE\ncall N1CALL\ndigi N1CALL-7\ncapture plughw:CARD=X,DEV=0")).unwrap();
     assert_eq!(until(&mut s, |m| m["t"] == "settings_result")["ok"].as_bool(), Some(true));
     let m = until(&mut s, |m| m["t"] == "settings");
-    assert_eq!((m["saved"]["call"].as_str(), m["saved"]["drive-db"].as_str()), (Some("N1CALL"), Some("-9")));
+    assert_eq!(
+        (m["saved"]["call"].as_str(), m["saved"]["digi"].as_str(), m["saved"]["drive-db"].as_str()),
+        (Some("N1CALL"), Some("N1CALL-7"), Some("-9"))
+    );
     let file = std::fs::read_to_string(dir.join("settings")).unwrap();
     assert!(
         file.contains("call = N1CALL\n")
+            && file.contains("digi = N1CALL-7\n")
             && file.contains("drive-db = -9\n")
             && file.contains("capture = plughw:CARD=X,DEV=0\n")
     );
@@ -481,7 +489,7 @@ fn settings_over_the_websocket() {
     s.write_all(&masked(ws::TEXT, b"SETTINGS RESET")).unwrap();
     assert_eq!(until(&mut s, |m| m["t"] == "settings_result")["ok"].as_bool(), Some(true));
     let file = std::fs::read_to_string(dir.join("settings")).unwrap();
-    assert!(!file.contains("call") && file.contains("drive-db = -9"));
+    assert!(!file.contains("call") && !file.contains("digi") && file.contains("drive-db = -9"));
 
     s.write_all(&masked(ws::TEXT, b"RESTART")).unwrap();
     eventually("restart reaching the modem", || kinds(&t.controls()) == [Control::Restart]);

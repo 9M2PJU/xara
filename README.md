@@ -88,7 +88,7 @@ container on x86_64:
 
     --registered            enable registered speeds (must set build flag)
 
-    --digi CALL             FM digipeat for CALL (default: off)
+    --digi CALL|off         FM digipeat for CALL (default: off)
     --record PATH           record rx, tx and PTT to FLAC (or WAV if .wav)
     --log FILE              append UTC-timestamped output to FILE
     --quiet                 only output warnings and errors
